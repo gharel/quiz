@@ -6,6 +6,8 @@ export const BROKERS = [
   { name: 'HiveMQ', url: 'wss://broker.hivemq.com:8884/mqtt' },
   { name: 'shiftr.io', url: 'wss://public.cloud.shiftr.io', username: 'public', password: 'public' },
   { name: 'Mosquitto', url: 'wss://test.mosquitto.org:8081/mqtt' },
+  { name: 'TBMQ', url: 'wss://demo.tbmq.io:443/mqtt', username: 'demo' },
+  { name: 'ConnectMQ', url: 'wss://broker.connectmq.com:8084/mqtt' },
 ];
 
 export const TOPIC_ROOT = 'skazy-quiz/v1';
@@ -113,7 +115,7 @@ export async function openLink(index: number, onStatus: (s: LinkStatus) => void,
   };
 }
 
-/** Le code de partie : 4 chiffres, le premier indique le relais (1 à 4). */
+/** Le code de partie : 4 chiffres, le premier indique le relais (1 à BROKERS.length). */
 export function makePin(brokerIndex: number): string {
   const rest = String(Math.floor(Math.random() * 1000)).padStart(3, '0');
   return `${brokerIndex + 1}${rest}`;
@@ -123,4 +125,4 @@ export function brokerFromPin(pin: string): number {
   return Number(pin[0]) - 1;
 }
 
-export const isValidPin = (pin: string) => /^[1-4]\d{3}$/.test(pin);
+export const isValidPin = (pin: string) => /^\d{4}$/.test(pin) && brokerFromPin(pin) >= 0 && brokerFromPin(pin) < BROKERS.length;

@@ -23,7 +23,7 @@ Application de quiz interactifs, en direct ou en solo, pour tester les connaissa
 2. Les apprenants vont sur **gharel.github.io/quiz** (ou scannent le QR code), saisissent le code à 4 chiffres, leur pseudo, et peuvent changer d’animal.
 3. Cliquez sur **Démarrer** quand tout le monde est là. Barre d’espace ou Entrée pour passer à l’écran suivant.
 
-Les échanges en direct passent par un relais MQTT public et gratuit (EMQX, HiveMQ, shiftr.io ou Mosquitto, sans compte). Au lancement, les quatre relais sont interrogés en même temps et le premier qui répond est retenu : l’écran montre l’étape en cours et le temps de réponse de chaque relais. Le premier chiffre du code indique le relais utilisé. Si des participants ne parviennent pas à se connecter (réseau filtré), utilisez **Changer de relais** dans le salon d’attente. N’utilisez que des pseudos : les données transitent par un service public.
+Les échanges en direct passent par un relais MQTT public et gratuit (EMQX, HiveMQ, shiftr.io, Mosquitto, TBMQ ou ConnectMQ, sans compte). Au lancement, les six relais sont interrogés en même temps et le premier qui répond est retenu : l’écran montre l’étape en cours et le temps de réponse de chaque relais. Le premier chiffre du code indique le relais utilisé. Si des participants ne parviennent pas à se connecter (réseau filtré), utilisez **Changer de relais** dans le salon d’attente. N’utilisez que des pseudos : les données transitent par un service public.
 
 ## Mot de passe
 
