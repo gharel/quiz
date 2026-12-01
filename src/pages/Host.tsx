@@ -86,6 +86,7 @@ function HostGame({ quiz }: { quiz: Quiz }) {
             pin={h.pin}
             status={h.status}
             broker={h.broker}
+            progress={h.progress}
             players={[...e.players.values()]}
             options={options}
             onOptions={setOptions}

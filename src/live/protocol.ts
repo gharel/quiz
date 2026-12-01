@@ -42,6 +42,12 @@ export type PlayerMessage =
   | { t: 'answer'; pid: string; qi: number; value: AnswerValue; ms: number }
   | { t: 'leave'; pid: string };
 
+/** Une partie récente et non terminée occupe déjà ce code (l'état conservé date de moins de 6 h). */
+export function isBusy(prev: unknown, now = Date.now()): boolean {
+  const s = prev as Partial<PublicState> | null | undefined;
+  return !!s && typeof s === 'object' && s.phase !== 'closed' && now - (s.ts ?? 0) < 6 * 3600 * 1000;
+}
+
 export const topics = (pin: string) => ({
   state: `${TOPIC_ROOT}/${pin}/state`,
   inbox: `${TOPIC_ROOT}/${pin}/in`,

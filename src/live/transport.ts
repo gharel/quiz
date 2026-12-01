@@ -15,14 +15,33 @@ export interface Link {
   publish: (topic: string, data: unknown, retain?: boolean) => void;
   subscribe: (topic: string, onMessage: (topic: string, data: unknown) => void) => void;
   clearRetained: (topic: string) => void;
-  /** Écoute brièvement un sujet et renvoie le dernier message conservé (ou null). */
-  probe: (topic: string, ms: number) => Promise<unknown>;
+  /**
+   * Écoute brièvement des sujets et renvoie le dernier message conservé de chacun (absent si aucun).
+   * Le relais envoie ces messages juste après l'accusé d'abonnement : on attend l'accusé, puis `graceMs`.
+   */
+  probe: (topics: string[], graceMs?: number, maxMs?: number) => Promise<Record<string, unknown>>;
   close: () => void;
+}
+
+let mqttModule: Promise<typeof import('mqtt')> | null = null;
+
+/** Charge MQTT.js une seule fois (et de nouveau après un échec). */
+export function loadMqtt() {
+  mqttModule ??= import('mqtt').catch((e) => {
+    mqttModule = null;
+    throw e;
+  });
+  return mqttModule;
+}
+
+/** Télécharge MQTT.js à l'avance, pour ne pas l'attendre au lancement d'une partie. */
+export function preloadMqtt() {
+  loadMqtt().catch(() => {});
 }
 
 /** Ouvre une connexion au relais `index`. Rejette si la connexion échoue dans le délai. */
 export async function openLink(index: number, onStatus: (s: LinkStatus) => void, timeoutMs = 8000): Promise<Link> {
-  const { default: mqtt } = await import('mqtt');
+  const { default: mqtt } = await loadMqtt();
   const b = BROKERS[index];
   if (!b) throw new Error('Relais inconnu');
   const client: MqttClient = mqtt.connect(b.url, {
@@ -74,16 +93,21 @@ export async function openLink(index: number, onStatus: (s: LinkStatus) => void,
       client.subscribe(topic, { qos: 1 });
     },
     clearRetained: (topic) => client.publish(topic, '', { qos: 1, retain: true }),
-    probe: (topic, ms) =>
+    probe: (list, graceMs = 150, maxMs = 2500) =>
       new Promise((resolve) => {
-        let got: unknown = null;
-        handlers.set(topic, (_t, d) => (got = d));
-        client.subscribe(topic, { qos: 0 });
-        setTimeout(() => {
-          client.unsubscribe(topic);
-          handlers.delete(topic);
+        const got: Record<string, unknown> = {};
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          window.clearTimeout(cap);
+          client.unsubscribe(list);
+          list.forEach((t) => handlers.delete(t));
           resolve(got);
-        }, ms);
+        };
+        const cap = window.setTimeout(finish, maxMs);
+        list.forEach((t) => handlers.set(t, (_t, d) => (got[t] = d)));
+        client.subscribe(list, { qos: 0 }, () => window.setTimeout(finish, graceMs));
       }),
     close: () => client.end(false),
   };

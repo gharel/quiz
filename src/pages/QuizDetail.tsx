@@ -12,6 +12,7 @@ import { correctAnswerText, estimatedSeconds, TYPE_INFO } from '../lib/quizMeta'
 import { href, navigate } from '../lib/router';
 import { deleteQuiz, duplicateQuiz, getCategory, getQuiz, isModifiedOriginal, originalQuiz, revertQuiz, useStore } from '../lib/store';
 import { exportQuiz } from '../lib/transfer';
+import { preloadMqtt } from '../live/transport';
 import type { Question } from '../lib/types';
 import { formatDate, formatDuration, plural } from '../lib/util';
 
@@ -70,7 +71,7 @@ export function QuizDetail({ id }: { id: string }) {
             {!quiz.builtin && <span>Modifié le {formatDate(quiz.updatedAt)}</span>}
           </div>
           <div className="detail-actions">
-            <a className="btn btn-primary btn-lg" href={href.host(quiz.id)} onClick={unlockAudio}><Radio aria-hidden="true" />Lancer en direct</a>
+            <a className="btn btn-primary btn-lg" href={href.host(quiz.id)} onClick={unlockAudio} onPointerEnter={preloadMqtt} onFocus={preloadMqtt}><Radio aria-hidden="true" />Lancer en direct</a>
             <a className="btn btn-secondary btn-lg" href={href.solo(quiz.id)}><Play aria-hidden="true" />Jouer en solo</a>
           </div>
           <div className="row detail-tools">

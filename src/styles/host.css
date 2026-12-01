@@ -15,6 +15,23 @@
 .lobby-pin { font-size: clamp(3rem, 10vw, 6rem); font-weight: 800; line-height: 1; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; color: #fff; }
 .lobby-title { color: rgba(255, 255, 255, 0.72); font-weight: 600; }
 .lobby-qr { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); color: rgba(255, 255, 255, 0.78); font-size: var(--text-sm); font-weight: 600; }
+/* Préparation de la partie : étape en cours et réponse de chaque relais */
+.relay-progress { display: flex; flex-direction: column; gap: var(--space-3); }
+.rp-steps { list-style: none; display: flex; flex-direction: column; gap: var(--space-2); font-size: var(--text-lg); font-weight: 600; text-align: left; }
+.rp-step { display: grid; grid-template-columns: 22px minmax(0, 1fr); column-gap: var(--space-3); align-items: center; color: #fff; }
+.rp-step.is-todo { color: rgba(255, 255, 255, 0.55); }
+.rp-relays { grid-column: 2; list-style: none; display: flex; flex-direction: column; gap: var(--space-1); margin: var(--space-2) 0 var(--space-1); font-size: var(--text-sm); font-weight: 500; }
+.rp-relay { display: grid; grid-template-columns: 16px 6.5rem minmax(0, 1fr); column-gap: var(--space-2); align-items: center; color: rgba(255, 255, 255, 0.78); }
+.rp-relay.is-winner { color: #fff; font-weight: 700; }
+.rp-name { font-weight: 700; }
+.rp-mark { width: 22px; height: 22px; }
+.rp-relay .rp-mark { width: 16px; height: 16px; }
+.rp-ok { color: var(--color-primary-light); }
+.rp-ko { color: #f08a8a; }
+.rp-off { color: rgba(255, 255, 255, 0.4); }
+.spinner.rp-mark { width: 18px; height: 18px; margin: 2px; border-width: 2px; border-color: rgba(255, 255, 255, 0.25); border-top-color: var(--color-primary-light); }
+.rp-relay .spinner.rp-mark { width: 14px; height: 14px; margin: 1px; }
+
 .lobby-main { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: var(--space-5); align-items: start; }
 .lobby-players .section-title, .podium-wrap .page-title { display: inline-flex; align-items: center; gap: var(--space-3); }
 .lobby-players .section-title svg { width: 24px; height: 24px; color: var(--brand-text); }
@@ -43,6 +60,7 @@
 @media (max-width: 640px) {
   .lobby-hero { padding: var(--space-6) var(--space-5); border-radius: var(--radius-xl); justify-content: center; text-align: center; }
   .lobby-join { align-items: center; }
+  .rp-steps { font-size: var(--text-base); }
   .lobby-players .section-head .btn { width: 100%; }
 }
 :root[data-theme='dark'] .player-chip { background: #353535; }

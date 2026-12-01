@@ -5,6 +5,7 @@ import { href } from '../lib/router';
 import { estimatedSeconds } from '../lib/quizMeta';
 import type { Quiz } from '../lib/types';
 import { formatDuration, plural } from '../lib/util';
+import { preloadMqtt } from '../live/transport';
 import { CategoryBadge, catVars } from './CategoryBadge';
 import { LevelDots } from './LevelDots';
 
@@ -52,7 +53,7 @@ export function QuizCard({ quiz, state, selected = false, onSelect }: Props) {
       )}
       {!selecting && (
         <div className="card-actions">
-          <a className="btn btn-primary btn-sm" href={href.host(quiz.id)} onClick={unlockAudio}>
+          <a className="btn btn-primary btn-sm" href={href.host(quiz.id)} onClick={unlockAudio} onPointerEnter={preloadMqtt} onFocus={preloadMqtt}>
             <Radio aria-hidden="true" />En direct
           </a>
           <a className="btn btn-secondary btn-sm" href={href.solo(quiz.id)}>

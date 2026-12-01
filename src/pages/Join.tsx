@@ -1,13 +1,14 @@
 import { ArrowRight, LogIn, Shuffle } from 'lucide-react';
 import { Avatar, avatarLabel } from '../components/avatars/Avatar';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { PlayerGame } from '../components/player/PlayerGame';
 import { getPrefs, setPrefs } from '../lib/prefs';
 import { href, navigate } from '../lib/router';
-import { isValidPin } from '../live/transport';
+import { isValidPin, preloadMqtt } from '../live/transport';
 
 /** Entrée des apprenants : code de la partie, puis pseudo. */
 export default function Join({ code }: { code?: string }) {
+  useEffect(preloadMqtt, []);
   const pin = code && isValidPin(code) ? code : '';
   return pin ? <PlayerGame key={pin} pin={pin} /> : <CodeForm initial={code ?? ''} />;
 }

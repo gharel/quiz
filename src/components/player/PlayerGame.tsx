@@ -4,6 +4,7 @@ import { AvatarPicker } from '../avatars/AvatarPicker';
 import { Avatar, avatarLabel } from '../avatars/Avatar';
 import { sfx } from '../../audio/sfx';
 import { usePlayer } from '../../game/usePlayer';
+import { BROKERS, brokerFromPin } from '../../live/transport';
 import { href, navigate } from '../../lib/router';
 import { formatNumber, ordinal } from '../../lib/util';
 import { NameForm } from '../../pages/Join';
@@ -57,7 +58,12 @@ export function PlayerGame({ pin }: { pin: string }) {
   if (p.status === 'error') body = <Center icon={<WifiOff />} title="Connexion impossible" text="Le relais de jeu ne répond pas depuis ce réseau. Vérifiez votre connexion, ou demandez à l’animateur de changer de relais." />;
   else if (p.kicked) body = <Center title="Vous avez été retiré de la partie" text="L’animateur vous a retiré de cette partie." />;
   else if (!s && p.status === 'notfound') body = <Center title="Partie introuvable" text={`Aucune partie en cours avec le code ${pinLabel}. Vérifiez le code affiché à l’écran.`}><a className="btn btn-primary" href={href.join()}>Saisir un autre code</a></Center>;
-  else if (!s) body = <Center icon={<span className="spinner" />} title="Connexion à la partie…" />;
+  else if (!s) {
+    const relay = BROKERS[brokerFromPin(pin)]?.name ?? '';
+    body = p.status === 'online'
+      ? <Center icon={<span className="spinner" />} title="Recherche de la partie…" text={`Connecté au relais ${relay}.`} />
+      : <Center icon={<span className="spinner" />} title={`Connexion au relais ${relay}…`} />;
+  }
   else if (s.phase === 'closed') body = <Center title="La partie est terminée" text="Merci pour votre participation !"><a className="btn btn-primary" href={href.join()}>Rejoindre une autre partie</a></Center>;
   else if (!p.joined) {
     body = s.phase === 'podium'

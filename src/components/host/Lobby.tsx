@@ -1,8 +1,9 @@
 import { Music, Play, RefreshCw, Users, X } from 'lucide-react';
 import { appUrl, href } from '../../lib/router';
 import type { HostPlayer } from '../../game/hostEngine';
-import type { HostStatus } from '../../game/useHost';
+import type { ConnectProgress, HostStatus } from '../../game/useHost';
 import { BROKERS } from '../../live/transport';
+import { RelayProgress, seconds } from './RelayProgress';
 import { plural } from '../../lib/util';
 import { QrCode } from '../QrCode';
 import { Avatar, avatarLabel } from '../avatars/Avatar';
@@ -12,6 +13,7 @@ interface Props {
   pin: string;
   status: HostStatus;
   broker: number;
+  progress: ConnectProgress;
   players: HostPlayer[];
   options: { shuffleQuestions: boolean; shuffleAnswers: boolean };
   onOptions: (o: Props['options']) => void;
@@ -25,15 +27,21 @@ interface Props {
 export function Lobby(p: Props) {
   const joinShort = `${location.host}${location.pathname.replace(/\/$/, '')}`;
   const joinFull = `${appUrl()}${href.join(p.pin)}`;
-  const pinLabel = p.pin || '- - - -';
+  const ms = p.progress.relays[p.broker]?.ms;
 
   return (
     <div className="lobby">
       <section className="lobby-hero">
         <div className="lobby-join">
           <p className="lobby-step">Rejoignez la partie sur <strong>{joinShort}</strong></p>
-          <p className="lobby-pin-label">Code de la partie</p>
-          <p className="lobby-pin" aria-live="polite">{p.status === 'error' ? '-' : pinLabel}</p>
+          {p.pin ? (
+            <>
+              <p className="lobby-pin-label">Code de la partie</p>
+              <p className="lobby-pin" aria-live="polite">{p.pin}</p>
+            </>
+          ) : (
+            <RelayProgress progress={p.progress} />
+          )}
           <p className="lobby-title">{p.title}</p>
         </div>
         {p.pin && p.status !== 'error' && (
@@ -87,7 +95,9 @@ export function Lobby(p: Props) {
           <button type="button" className="btn btn-secondary btn-sm" onClick={p.onMusic}><Music aria-hidden="true" />Lancer la musique d’attente</button>
           <p className="field-hint lobby-relay">
             <span className={`dot-status dot-${p.status}`} aria-hidden="true" />
-            {p.status === 'online' ? `Connecté au relais ${BROKERS[p.broker].name}` : p.status === 'error' ? 'Relais indisponible' : 'Connexion au relais…'}
+            {p.status === 'online'
+              ? `Connecté au relais ${BROKERS[p.broker].name}${ms ? ` (réponse en ${seconds(ms)})` : ''}`
+              : p.status === 'error' ? 'Relais indisponible' : p.pin ? 'Reconnexion au relais…' : 'Recherche du relais le plus rapide…'}
           </p>
           {p.players.length === 0 && p.status !== 'connecting' && (
             <div className="lobby-relay-help">

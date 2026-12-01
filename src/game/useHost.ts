@@ -4,11 +4,51 @@ import { sfx } from '../audio/sfx';
 import { unlockAudio } from '../audio/engine';
 import { saveSession } from '../lib/store';
 import type { Quiz } from '../lib/types';
-import { topics, type PlayerMessage, type PublicState } from '../live/protocol';
-import { BROKERS, makePin, openLink, type Link } from '../live/transport';
+import { isBusy, topics, type PlayerMessage } from '../live/protocol';
+import { BROKERS, loadMqtt, makePin, openLink, type Link } from '../live/transport';
 import { HostEngine, type HostOptions } from './hostEngine';
 
 export type HostStatus = 'connecting' | 'online' | 'offline' | 'error';
+
+/** Étapes de la préparation d'une partie, affichées dans le salon d'attente. */
+export type ConnectStep = 'module' | 'relays' | 'pin' | 'done' | 'error';
+export type RelayState = 'skipped' | 'trying' | 'ok' | 'failed';
+
+export interface ConnectProgress {
+  step: ConnectStep;
+  /** État de chaque relais, dans l'ordre de BROKERS ; `ms` : délai de réponse. */
+  relays: { state: RelayState; ms?: number }[];
+  /** Relais retenu (le premier qui a répondu), -1 tant qu'aucun n'a répondu. */
+  winner: number;
+}
+
+const initialProgress = (exclude: number[]): ConnectProgress => ({
+  step: 'module',
+  relays: BROKERS.map((_, i) => ({ state: exclude.includes(i) ? 'skipped' : 'trying' })),
+  winner: -1,
+});
+
+/** Tire quelques codes au hasard et garde le premier qu'aucune partie en cours n'occupe sur ce relais. */
+async function freePin(l: Link, broker: number): Promise<string> {
+  for (let round = 0; round < 3; round++) {
+    const pins = [...new Set(Array.from({ length: 4 }, () => makePin(broker)))];
+    const retained = await l.probe(pins.map((p) => topics(p).state));
+    const free = pins.find((p) => !isBusy(retained[topics(p).state]));
+    if (free) return free;
+  }
+  return makePin(broker);
+}
+
+/** Libère le code sur le relais (après l'éventuel état final), puis ferme la connexion. */
+function release(l: Link | null, pin: string, finalState?: unknown) {
+  if (!l) return;
+  if (pin) {
+    const t = topics(pin);
+    if (finalState) l.publish(t.state, finalState, false);
+    l.clearRetained(t.state);
+  }
+  window.setTimeout(() => l.close(), 500);
+}
 
 export function useHost(quiz: Quiz, opts: HostOptions) {
   const engine = useRef<HostEngine>(null as unknown as HostEngine);
@@ -17,9 +57,14 @@ export function useHost(quiz: Quiz, opts: HostOptions) {
   const [status, setStatus] = useState<HostStatus>('connecting');
   const [pin, setPin] = useState('');
   const [broker, setBroker] = useState(0);
+  const [progress, setProgress] = useState<ConnectProgress>(() => initialProgress([]));
   const link = useRef<Link | null>(null);
   const pinRef = useRef('');
   const pending = useRef(0);
+  /** Numéro de la tentative de connexion en cours : les résultats d'une tentative dépassée sont ignorés. */
+  const attempt = useRef(0);
+  /** Relais déjà proposés via « Changer de relais ». */
+  const tried = useRef(new Set<number>());
 
   /** Diffuse l'état (regroupe les envois rapprochés). */
   const publish = useCallback((immediate = false) => {
@@ -33,57 +78,108 @@ export function useHost(quiz: Quiz, opts: HostOptions) {
     } else if (!pending.current) pending.current = window.setTimeout(send, 150);
   }, []);
 
-  const connect = useCallback(async (from: number) => {
-    setStatus('connecting');
-    link.current?.close();
+  /** Prépare la partie : charge MQTT.js, interroge tous les relais à la fois (sauf `exclude`), garde le premier qui répond, puis réserve un code libre. */
+  const connect = useCallback(async (exclude: number[]) => {
+    const me = ++attempt.current;
+    const stale = () => me !== attempt.current;
+    const setStep = (step: ConnectStep, winner?: number) => !stale() && setProgress((p) => ({ ...p, step, winner: winner ?? p.winner }));
+    const setRelay = (i: number, r: ConnectProgress['relays'][number]) => !stale() && setProgress((p) => ({ ...p, relays: p.relays.map((x, k) => (k === i ? r : x)) }));
+    const fail = () => {
+      if (stale()) return;
+      setStep('error');
+      setStatus('error');
+    };
+
+    release(link.current, pinRef.current);
     link.current = null;
-    for (let k = 0; k < BROKERS.length; k++) {
-      const i = (from + k) % BROKERS.length;
-      try {
-        const l = await openLink(i, (s) => setStatus(s === 'online' ? 'online' : s === 'offline' ? 'offline' : 'connecting'));
-        let p = makePin(i);
-        for (let tries = 0; tries < 6; tries++) {
-          const prev = (await l.probe(topics(p).state, 900)) as PublicState | null;
-          const busy = prev && prev.phase !== 'closed' && Date.now() - (prev.ts ?? 0) < 6 * 3600 * 1000;
-          if (!busy) break;
-          p = makePin(i);
-        }
-        pinRef.current = p;
-        link.current = l;
-        l.subscribe(topics(p).inbox, (_t, data) => {
-          const ev = engine.current.receive(data as PlayerMessage);
-          if (ev === 'joined') sfx.join();
-          if (ev) {
-            publish();
-            render();
-          }
-        });
-        setBroker(i);
-        setPin(p);
-        setStatus('online');
-        publish(true);
-        if (engine.current.phase === 'lobby') playMusic('lobby');
-        return;
-      } catch {
-        /* relais suivant */
-      }
+    pinRef.current = '';
+    setPin('');
+    setStatus('connecting');
+    setProgress(initialProgress(exclude));
+
+    try {
+      await loadMqtt();
+    } catch {
+      return fail();
     }
-    setStatus('error');
+    if (stale()) return;
+    setStep('relays');
+
+    const t0 = performance.now();
+    let chosen = -1;
+    const candidates = BROKERS.map((_, i) => i).filter((i) => !exclude.includes(i));
+    const won = await new Promise<{ l: Link; i: number } | null>((resolve) => {
+      let left = candidates.length;
+      if (!left) resolve(null);
+      for (const i of candidates) {
+        openLink(i, (s) => {
+          if (!stale() && i === chosen) setStatus(s === 'online' ? 'online' : s === 'offline' ? 'offline' : 'connecting');
+        })
+          .then(
+            (l) => {
+              setRelay(i, { state: 'ok', ms: Math.round(performance.now() - t0) });
+              if (chosen < 0 && !stale()) {
+                chosen = i;
+                resolve({ l, i });
+              } else l.close();
+            },
+            () => setRelay(i, { state: 'failed' }),
+          )
+          .finally(() => {
+            if (--left === 0) resolve(null);
+          });
+      }
+    });
+    if (stale()) return won?.l.close();
+    if (!won) return fail();
+
+    const { l, i } = won;
+    setBroker(i);
+    setStep('pin', i);
+    const p = await freePin(l, i);
+    if (stale()) return l.close();
+
+    pinRef.current = p;
+    link.current = l;
+    l.subscribe(topics(p).inbox, (_t, data) => {
+      const ev = engine.current.receive(data as PlayerMessage);
+      if (ev === 'joined') sfx.join();
+      if (ev) {
+        publish();
+        render();
+      }
+    });
+    setPin(p);
+    setStatus('online');
+    setStep('done');
+    publish(true);
+    if (engine.current.phase === 'lobby') playMusic('lobby');
   }, [publish]);
 
   useEffect(() => {
-    void connect(0);
+    void connect([]);
     return () => {
+      attempt.current++;
       stopMusic(0.2);
-      const l = link.current;
-      if (l && pinRef.current) {
-        const t = topics(pinRef.current);
+      if (link.current && pinRef.current) {
         engine.current.phase = 'closed';
-        l.publish(t.state, engine.current.snapshot(), false);
-        l.clearRetained(t.state);
-        setTimeout(() => l.close(), 500);
+        release(link.current, pinRef.current, engine.current.snapshot());
       }
+      link.current = null;
+      pinRef.current = '';
     };
+  }, [connect]);
+
+  /** Relais suivant : écarte le relais actuel et ceux déjà essayés (tous essayés : on recommence). */
+  const changeRelay = useCallback(() => {
+    tried.current.add(broker);
+    if (tried.current.size >= BROKERS.length) tried.current = new Set([broker]);
+    void connect([...tried.current]);
+  }, [broker, connect]);
+
+  const retry = useCallback(() => {
+    tried.current.clear();
+    void connect([]);
   }, [connect]);
 
   // Horloge de la partie : fin de l'introduction, fin du temps, tout le monde a répondu
@@ -178,7 +274,7 @@ export function useHost(quiz: Quiz, opts: HostOptions) {
     if (engine.current.phase === 'lobby') playMusic('lobby');
   }, []);
 
-  return { engine: engine.current, status, pin, broker, start, next, stopTimer, togglePause, skipQuestion, kick, lobbyMusic, changeRelay: () => void connect(broker + 1), retry: () => void connect(0) };
+  return { engine: engine.current, status, pin, broker, progress, start, next, stopTimer, togglePause, skipQuestion, kick, lobbyMusic, changeRelay, retry };
 }
 
 /** Enregistre les résultats, sauf si toutes les questions jouées ont été passées. */
