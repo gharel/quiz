@@ -9,6 +9,7 @@ import imported from './importes';
 import nocode from './nocode';
 import scrum from './scrum';
 import tableur from './tableur';
+import uxDesignLesFondamentaux from './ux-design-les-fondamentaux';
 import webmarketing from './webmarketing';
 
-export const BUILTIN_QUIZZES: Quiz[] = [cyber, ia, claude, copilot, htmlCss, tableur, scrum, accessibilite, webmarketing, nocode, ...imported];
+export const BUILTIN_QUIZZES: Quiz[] = [cyber, ia, claude, copilot, htmlCss, tableur, scrum, accessibilite, webmarketing, nocode, uxDesignLesFondamentaux, ...imported];
