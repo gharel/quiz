@@ -34,7 +34,10 @@ function AnswerBoard({ q, question }: { q: PlayQuestion; question: Question }) {
     return (
       <div className="tiles board">
         {q.answers?.map((a, i) => (
-          <div key={i} className={`tile tile-${i}`}><Shape index={i} /><span className="tile-text">{a}</span></div>
+          <div key={i} className={`tile tile-${i}`}>
+            <Shape index={i} /><span className="tile-text">{a}</span>
+            {q.multi && <span className="tile-check" aria-hidden="true" />}
+          </div>
         ))}
       </div>
     );

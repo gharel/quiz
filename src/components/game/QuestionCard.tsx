@@ -4,7 +4,7 @@ import { TYPE_INFO } from '../../lib/quizMeta';
 export function QuestionType({ q }: { q: PlayQuestion }) {
   const T = TYPE_INFO[q.type];
   return (
-    <span className="q-type">
+    <span className={`q-type${q.multi ? ' q-type-multi' : ''}`}>
       <T.icon aria-hidden="true" />
       {q.multi ? 'Plusieurs réponses' : T.label}
       {q.points === 2 && ' · Points doublés'}

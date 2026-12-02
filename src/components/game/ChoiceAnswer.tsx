@@ -32,7 +32,7 @@ export function ChoiceAnswer({ q, onSubmit, disabled }: Props) {
 
   return (
     <>
-      {q.multi && <p className="pad-hint">Plusieurs réponses possibles : sélectionnez-les puis validez.</p>}
+      {q.multi && <p className="pad-hint">Cochez toutes les bonnes réponses puis validez.</p>}
       <div className={`tiles${answers.length <= 2 ? ' tiles-2' : ''}`}>
         {answers.map((a, i) => {
           const on = picked.includes(i);
