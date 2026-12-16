@@ -3,6 +3,7 @@ import accessibilite from './accessibilite';
 import claude from './claude';
 import copilot from './copilot';
 import cyber from './cyber';
+import cybersecuriteOperationnelle from './cybersecurite-operationnelle';
 import htmlCss from './html-css';
 import ia from './ia';
 import imported from './importes';
@@ -13,4 +14,4 @@ import tableur from './tableur';
 import uxDesignLesFondamentaux from './ux-design-les-fondamentaux';
 import webmarketing from './webmarketing';
 
-export const BUILTIN_QUIZZES: Quiz[] = [cyber, ia, claude, copilot, htmlCss, tableur, scrum, accessibilite, webmarketing, nocode, uxDesignLesFondamentaux, photoEtVideoAuSmartphone, ...imported];
+export const BUILTIN_QUIZZES: Quiz[] = [cyber, ia, claude, copilot, htmlCss, tableur, scrum, accessibilite, webmarketing, nocode, uxDesignLesFondamentaux, photoEtVideoAuSmartphone, cybersecuriteOperationnelle, ...imported];
