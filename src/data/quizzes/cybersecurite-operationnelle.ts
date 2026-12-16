@@ -1,6 +1,6 @@
 import { curseur, ordre, qcm, quiz, saisie, vf } from '../build';
 
-export default quiz('cybersecurite-operationnelle', 'dev', 'Cybersécurité opérationnelle',
+export default quiz('cybersecurite-operationnelle', 'web', 'Cybersécurité opérationnelle',
   'Mise en production, vulnérabilités, segmentation, gestion de crise et accès physiques : vérifiez vos réflexes d’administrateur système et réseau.', [
   qcm('Vous préparez la mise en production d’un service. Quelle question vous posez-vous en premier ?', [
     'Le service est-il couvert par une sauvegarde ?',
