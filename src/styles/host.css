@@ -72,3 +72,4 @@
 .qr-full .qr { padding: 16px; }
 .qr-full-pin { color: #fff; font-size: var(--text-3xl, 2rem); font-weight: 800; letter-spacing: 0.1em; }
 .qr-full-hint { color: rgba(255, 255, 255, 0.7); font-size: var(--text-sm); }
+.qr-full-url { color: #fff; font-size: var(--text-2xl, 1.5rem); font-weight: 700; word-break: break-all; text-align: center; }

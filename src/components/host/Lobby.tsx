@@ -118,6 +118,7 @@ export function Lobby(p: Props) {
       {big && (
         <div className="qr-full" role="dialog" aria-modal="true" aria-label="QR code en plein écran" onClick={() => setBig(false)}>
           <QrCode value={joinFull} size={Math.round(Math.min(window.innerWidth, window.innerHeight) * 0.78)} label="QR code pour rejoindre la partie" />
+          <p className="qr-full-url">{joinShort}</p>
           <p className="qr-full-pin">Code {p.pin}</p>
           <p className="qr-full-hint">Cliquez ou appuyez sur Échap pour fermer</p>
         </div>
