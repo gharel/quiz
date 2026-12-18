@@ -1,4 +1,5 @@
-import { Music, Play, RefreshCw, Users, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Maximize2, Music, Play, RefreshCw, Users, X } from 'lucide-react';
 import { appUrl, href } from '../../lib/router';
 import type { HostPlayer } from '../../game/hostEngine';
 import type { ConnectProgress, HostStatus } from '../../game/useHost';
@@ -28,6 +29,13 @@ export function Lobby(p: Props) {
   const joinShort = `${location.host}${location.pathname.replace(/\/$/, '')}`;
   const joinFull = `${appUrl()}${href.join(p.pin)}`;
   const ms = p.progress.relays[p.broker]?.ms;
+  const [big, setBig] = useState(false);
+  useEffect(() => {
+    if (!big) return;
+    const on = (e: KeyboardEvent) => e.key === 'Escape' && setBig(false);
+    window.addEventListener('keydown', on);
+    return () => window.removeEventListener('keydown', on);
+  }, [big]);
 
   return (
     <div className="lobby">
@@ -45,10 +53,10 @@ export function Lobby(p: Props) {
           <p className="lobby-title">{p.title}</p>
         </div>
         {p.pin && p.status !== 'error' && (
-          <div className="lobby-qr">
+          <button type="button" className="lobby-qr" onClick={() => setBig(true)} title="Agrandir le QR code" aria-label="Agrandir le QR code en plein écran">
             <QrCode value={joinFull} size={168} label="QR code pour rejoindre la partie" />
-            <span>Scannez pour rejoindre</span>
-          </div>
+            <span><Maximize2 aria-hidden="true" size={14} /> Scannez pour rejoindre</span>
+          </button>
         )}
       </section>
 
@@ -107,6 +115,13 @@ export function Lobby(p: Props) {
           )}
         </aside>
       </div>
+      {big && (
+        <div className="qr-full" role="dialog" aria-modal="true" aria-label="QR code en plein écran" onClick={() => setBig(false)}>
+          <QrCode value={joinFull} size={Math.round(Math.min(window.innerWidth, window.innerHeight) * 0.78)} label="QR code pour rejoindre la partie" />
+          <p className="qr-full-pin">Code {p.pin}</p>
+          <p className="qr-full-hint">Cliquez ou appuyez sur Échap pour fermer</p>
+        </div>
+      )}
     </div>
   );
 }
