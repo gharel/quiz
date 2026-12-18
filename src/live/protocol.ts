@@ -40,7 +40,9 @@ export interface PublicState {
 export type PlayerMessage =
   | { t: 'join'; pid: string; name: string; avatar?: string }
   | { t: 'answer'; pid: string; qi: number; value: AnswerValue; ms: number }
-  | { t: 'leave'; pid: string };
+  | { t: 'leave'; pid: string }
+  /** Demande l'état à l'animateur : certains relais (EMQX) ne conservent pas le dernier état. */
+  | { t: 'hello'; pid: string };
 
 /** Une partie récente et non terminée occupe déjà ce code (l'état conservé date de moins de 6 h). */
 export function isBusy(prev: unknown, now = Date.now()): boolean {

@@ -37,12 +37,24 @@ export function usePlayer(pin: string) {
   useEffect(() => {
     let alive = true;
     let notFoundTimer = 0;
-    openLink(brokerFromPin(pin), (s) => alive && setStatus((prev) => (prev === 'notfound' ? prev : s === 'online' ? 'online' : s === 'offline' ? 'offline' : 'connecting')))
+    let helloTimer = 0;
+    openLink(brokerFromPin(pin), (s) => {
+      if (!alive) return;
+      setStatus((prev) => (prev === 'notfound' ? prev : s === 'online' ? 'online' : s === 'offline' ? 'offline' : 'connecting'));
+      // Reconnecté : l'état a pu changer entre-temps, on le redemande
+      if (s === 'online' && link.current) link.current.publish(topics(pin).inbox, { t: 'hello', pid });
+    })
       .then((l) => {
         if (!alive) return l.close();
         link.current = l;
         setStatus('online');
         notFoundTimer = window.setTimeout(() => alive && setStatus((s) => (s === 'online' && !gid.current ? 'notfound' : s)), 7000);
+        // Le relais peut ne pas avoir conservé l'état (EMQX) : on le demande à l'animateur jusqu'à le recevoir
+        const hello = () => {
+          if (!alive || gid.current) return window.clearInterval(helloTimer);
+          l.publish(topics(pin).inbox, { t: 'hello', pid });
+        };
+        helloTimer = window.setInterval(hello, 2000);
         l.subscribe(topics(pin).state, (_t, data) => {
           const st = data as PublicState;
           if (!st || st.v !== 1) return;
@@ -58,15 +70,17 @@ export function usePlayer(pin: string) {
           } else setDeadline(null);
           setState(st);
         });
+        hello();
       })
       .catch(() => alive && setStatus('error'));
     return () => {
       alive = false;
       window.clearTimeout(notFoundTimer);
+      window.clearInterval(helloTimer);
       link.current?.close();
       link.current = null;
     };
-  }, [pin]);
+  }, [pin, pid]);
 
   const joined = !!state && !!state.roster[pid];
   const kicked = !!state?.kicked?.includes(pid);

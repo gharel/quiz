@@ -142,6 +142,8 @@ export function useHost(quiz: Quiz, opts: HostOptions) {
     pinRef.current = p;
     link.current = l;
     l.subscribe(topics(p).inbox, (_t, data) => {
+      // Un joueur qui arrive demande l'état : on le rediffuse (envois regroupés)
+      if ((data as PlayerMessage)?.t === 'hello') return publish();
       const ev = engine.current.receive(data as PlayerMessage);
       if (ev === 'joined') sfx.join();
       if (ev) {
