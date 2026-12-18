@@ -56,7 +56,7 @@ export function useSolo(quiz: Quiz) {
     const ms = Math.min(Date.now() - qStart.current, q.time * 1000);
     const ok = value !== null && isCorrect(q, value);
     const newStreak = ok ? streak + 1 : 0;
-    const points = ok ? basePoints(q, value, ms) : 0;
+    const points = value !== null ? basePoints(q, value, ms) : 0;
     const rec: AnswerRecord = { q: index, value, ms, correct: ok, points };
     const all = [...answers, rec];
     setAnswers(all);

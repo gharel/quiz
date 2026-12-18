@@ -18,14 +18,14 @@ interface Props {
 const CHEERS = ['Bonne réponse !', 'Bravo !', 'Excellent !', 'Bien joué !', 'Parfait !'];
 
 export function Feedback({ correct, answered, points, streak, correctText, explanation, rank, prevRank, score }: Props) {
-  const title = correct ? CHEERS[Math.min(streak, CHEERS.length) - 1] ?? CHEERS[0] : answered ? 'Mauvaise réponse' : 'Temps écoulé';
+  const title = correct ? CHEERS[Math.min(streak, CHEERS.length) - 1] ?? CHEERS[0] : answered ? (points > 0 ? 'Réponse incomplète' : 'Mauvaise réponse') : 'Temps écoulé';
   const moved = rank && prevRank ? prevRank - rank : 0;
   return (
     <div className="stack" style={{ alignItems: 'center' }}>
       <div className={`feedback ${correct ? 'feedback-ok' : 'feedback-ko'} ${correct ? 'fx-pop' : 'fx-shake'}`} style={{ width: '100%' }}>
         <div className="feedback-icon">{correct ? <Check aria-hidden="true" /> : answered ? <X aria-hidden="true" /> : <Clock aria-hidden="true" />}</div>
         <h2>{title}</h2>
-        {correct && <p className="feedback-points">+ <CountUp value={points} duration={900} delay={250} /> points</p>}
+        {points > 0 && <p className="feedback-points">+ <CountUp value={points} duration={900} delay={250} /> points</p>}
         {correct && streak >= 2 && (
           <p className="feedback-streak"><Flame aria-hidden="true" />Série de {streak} bonnes réponses</p>
         )}

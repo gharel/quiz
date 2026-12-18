@@ -93,6 +93,18 @@ export function accuracy(q: Question, value: AnswerValue): number {
   }
 }
 
+/**
+ * Choix multiples : part des bonnes réponses cochées (0 à 1 exclu) quand aucune mauvaise n'est cochée
+ * mais que la sélection est incomplète. Sert aux points partiels ; ce n'est pas une bonne réponse.
+ */
+export function partialShare(q: Question, value: AnswerValue): number {
+  if (q.type !== 'multiple' || !Array.isArray(value)) return 0;
+  const want = new Set(q.correct ?? []);
+  const got = [...new Set(value)];
+  if (!got.length || !want.size || got.length >= want.size || got.some((v) => !want.has(v))) return 0;
+  return got.length / want.size;
+}
+
 export const isCorrect = (q: Question, v: AnswerValue) => accuracy(q, v) > 0;
 
 /**
@@ -102,10 +114,12 @@ export const isCorrect = (q: Question, v: AnswerValue) => accuracy(q, v) > 0;
  */
 export function basePoints(q: Question, value: AnswerValue, ms: number): number {
   const acc = accuracy(q, value);
-  if (acc === 0 || q.points === 0) return 0;
+  // Choix multiples incomplets (sans erreur) : la moitié des points, au prorata des bonnes réponses cochées
+  const share = acc === 0 ? partialShare(q, value) * 0.5 : 0;
+  if ((acc === 0 && share === 0) || q.points === 0) return 0;
   const limit = q.time * 1000;
   const t = Math.min(Math.max(ms, 0), limit) / limit;
-  return Math.round((500 + 500 * acc * (1 - t)) * q.points);
+  return Math.round((500 + 500 * (acc || 1) * (1 - t)) * (acc ? 1 : share) * q.points);
 }
 
 /** Mélange déterministe d'indices (ne renvoie jamais l'ordre initial si n > 1). */

@@ -72,6 +72,13 @@ describe('accuracy', () => {
 
 describe('points', () => {
   const s = q({ answers: ['a', 'b'], correct: [0] });
+  it('multiple incomplet sans erreur : points partiels, moindres que la réponse complète', () => {
+    const m = q({ type: 'multiple', answers: ['a', 'b', 'c', 'd'], correct: [0, 2], time: 20 });
+    expect(basePoints(m, [0, 2], 0)).toBe(1000);
+    expect(basePoints(m, [2], 0)).toBe(250);
+    expect(basePoints(m, [2, 1], 0)).toBe(0); // une mauvaise réponse cochée
+    expect(basePoints(m, [], 0)).toBe(0);
+  });
   it('1000 immédiat, dégressif, 500 au gong, 0 si faux', () => {
     expect(basePoints(s, 0, 0)).toBe(1000);
     expect(basePoints(s, 0, 10000)).toBe(750);

@@ -200,7 +200,7 @@ export class HostEngine {
       }
       a.correct = a.value !== null && isCorrect(q, a.value as AnswerValue);
       p.streak = a.correct ? p.streak + 1 : 0;
-      a.points = a.correct ? basePoints(q, a.value, a.ms) : 0;
+      a.points = a.value !== null ? basePoints(q, a.value, a.ms) : 0;
       p.score += a.points;
     }
     const ranked = this.ranking();
