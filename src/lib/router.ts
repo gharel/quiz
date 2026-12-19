@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { readLibraryScroll, writeLibraryScroll } from './libraryMemory';
 
 /** Routes de l'application (ancre #/…, compatible GitHub Pages). */
 export type Route =
@@ -32,16 +33,41 @@ export function parseHash(hash: string): Route {
   return { name: 'notfound' };
 }
 
+/**
+ * Défilement : une page qui s'ouvre (fiche d'un quiz, autre fiche) part du haut ; en revenant
+ * d'une fiche à la bibliothèque (lien, onglet, bouton Retour), on retrouve la position quittée.
+ * La position de la bibliothèque est suivie en continu : au changement d'adresse, le navigateur
+ * a parfois déjà défilé, trop tard pour la lire.
+ */
 export function useRoute(): Route {
   const [route, setRoute] = useState(() => parseHash(location.hash));
+  const current = useRef(route);
+  const pending = useRef<number | null>(null);
   useEffect(() => {
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     const on = () => {
-      setRoute(parseHash(location.hash));
-      window.scrollTo(0, 0);
+      const next = parseHash(location.hash);
+      pending.current = current.current.name === 'quiz' && next.name === 'library' ? readLibraryScroll() : 0;
+      current.current = next;
+      setRoute(next);
+    };
+    const track = () => {
+      if (parseHash(location.hash).name === 'library') writeLibraryScroll(window.scrollY);
     };
     window.addEventListener('hashchange', on);
-    return () => window.removeEventListener('hashchange', on);
+    window.addEventListener('scroll', track, { passive: true });
+    return () => {
+      window.removeEventListener('hashchange', on);
+      window.removeEventListener('scroll', track);
+    };
   }, []);
+  // Après le rendu de la nouvelle page, avant qu'elle ne s'affiche.
+  useLayoutEffect(() => {
+    const y = pending.current;
+    if (y === null) return;
+    pending.current = null;
+    window.scrollTo(0, y);
+  }, [route]);
   return route;
 }
 

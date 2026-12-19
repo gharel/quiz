@@ -1,9 +1,10 @@
 import { Download, ListChecks, Plus, Search, SearchX, Upload, X } from 'lucide-react';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CategoryFilter } from '../components/CategoryFilter';
 import { QuizCard } from '../components/QuizCard';
 import { Select } from '../components/Select';
 import { toast } from '../components/Toast';
+import { readLibraryFilters, writeLibraryFilters, type LibraryFilters } from '../lib/libraryMemory';
 import { href, navigate } from '../lib/router';
 import { LEVELS } from '../lib/quizMeta';
 import { allQuizzes, getCategory, restoreHiddenQuizzes, useStore } from '../lib/store';
@@ -12,18 +13,21 @@ import { normalize } from '../lib/scoring';
 import type { Quiz } from '../lib/types';
 import { plural } from '../lib/util';
 
-type Sort = 'title' | 'recent' | 'questions';
-type Origin = 'all' | 'mine' | 'import' | 'example';
+type Sort = LibraryFilters['sort'];
+type Origin = LibraryFilters['origin'];
 
 const originOf = (q: Quiz): Origin => (q.source === 'import' ? 'import' : q.builtin ? 'example' : 'mine');
 
 export function Library() {
   const state = useStore();
-  const [cat, setCat] = useState('');
-  const [query, setQuery] = useState('');
-  const [sort, setSort] = useState<Sort>('title');
-  const [origin, setOrigin] = useState<Origin>('all');
-  const [level, setLevel] = useState(0); // 0 : tous les niveaux
+  // Filtres retrouvés au retour d'une fiche (mémoire de la session).
+  const [saved] = useState(readLibraryFilters);
+  const [cat, setCat] = useState(saved.cat);
+  const [query, setQuery] = useState(saved.query);
+  const [sort, setSort] = useState<Sort>(saved.sort);
+  const [origin, setOrigin] = useState<Origin>(saved.origin);
+  const [level, setLevel] = useState(saved.level); // 0 : tous les niveaux
+  useEffect(() => writeLibraryFilters({ cat, query, sort, origin, level }), [cat, query, sort, origin, level]);
   const [selected, setSelected] = useState<Set<string> | null>(null); // null : pas en mode sélection
   const fileRef = useRef<HTMLInputElement>(null);
 
